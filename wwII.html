@@ -145,6 +145,8 @@ button{cursor:pointer}
 .years span:last-child{transform:translateX(-100%)}
 .ev-date{font-family:var(--display);font-weight:600;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .ev-count{font-size:12.5px;color:var(--muted)}
+.ev-meta{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;min-width:0}
+.ev-link{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;text-underline-offset:2px}
 .ev h2{font-size:23px;margin:12px 0 6px}
 .ev p{margin:0;max-width:65ch}
 .ev p.src{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted)}
@@ -167,7 +169,7 @@ button{cursor:pointer}
   <section class="card ev" aria-live="polite">
     <div class="ctrl">
       <div class="ev-date" id="evDate">Anfang 1937</div>
-      <div class="ev-count" id="evCount"></div>
+      <div class="ev-meta"><div class="ev-count" id="evCount"></div><a class="ev-link" id="evLink" href="#1937-01-01" title="Direkter Link zu diesem Ereignis"></a></div>
       <button type="button" id="prev" aria-label="Vorheriges Ereignis">‹</button>
       <button type="button" id="next" class="primary" aria-label="Nächstes Ereignis">Weiter ›</button>
     </div>
@@ -1011,6 +1013,7 @@ function renderEvent(){
   var e=EV[idx];
   $("evDate").textContent=e.l;$("evTitle").textContent=e.t;$("evText").textContent=e.x;
   $("evCount").textContent="Ereignis "+(idx+1)+" von "+EV.length;
+  var lk=$("evLink");lk.href="#"+e.d;lk.textContent="#"+e.d;setHash();
   var sp=$("evSrc");sp.textContent="";sp.hidden=!e.q;
   if(e.q){sp.appendChild(document.createTextNode("Quellen: "));e.q.forEach(function(q,n){
     if(n)sp.appendChild(document.createTextNode(" · "));
@@ -1029,6 +1032,21 @@ function renderEvent(){
   $("seaBox").hidden=!sids.length;
   document.querySelectorAll("#evList button").forEach(function(b){b.setAttribute("aria-current",(+b.dataset.i===idx)?"true":"false")});
   paint();renderDetail();renderCost();renderLegend();
+}
+function fromHash(h){
+  try{h=decodeURIComponent((h||"").replace(/^#/,""))}catch(_){return -1}
+  if(/^\d{1,3}$/.test(h)){var n=+h;return n>=1&&n<=EV.length?n-1:-1}
+  if(!/^\d{4}(-\d{2}){0,2}$/.test(h))return -1;
+  var last=0;
+  for(var i=0;i<EV.length;i++){if(EV[i].d.indexOf(h)===0)return i;if(EV[i].d<h)last=i}
+  return last;
+}
+var hashOn=false;
+function setHash(){
+  if(!hashOn)return;
+  var h="#"+EV[idx].d;
+  if(location.hash===h)return;
+  try{location.replace(h)}catch(_){}
 }
 function go(i,stay){idx=Math.max(0,Math.min(EV.length-1,i));renderEvent();if(!stay&&$("follow").checked)focusEvent()}
 function select(id,jump){sel=id;$("countrySel").value=id;paint();renderDetail();if(jump)focusItem(id)}
@@ -1216,7 +1234,10 @@ $("countrySel").addEventListener("change",function(){
     li.appendChild(b);ol.appendChild(li);
   });
 })();
+(function(){var h0=fromHash(location.hash);if(h0>=0)idx=h0})();
 renderEvent();
+hashOn=true;
+window.addEventListener("hashchange",function(){var i=fromHash(location.hash);if(i>=0&&i!==idx){stop();go(i)}});
 
 function start(rows){
   if(!window.d3||!d3.geoOrthographic){$("mapmsg").textContent="Der Globus konnte nicht geladen werden, weil die Kartenbibliothek fehlt. Zeitleiste und Texte funktionieren trotzdem.";return}
