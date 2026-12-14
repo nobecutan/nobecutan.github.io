@@ -82,6 +82,12 @@ function buildEntry(a, b, whatToAsk, content, result) {
     inA.type = 'number';
     inB.type = 'number';
     inR.type = 'number';
+    inA.pattern = '[0-9]*';
+    inB.pattern = '[0-9]*';
+    inR.pattern = '[0-9]*';
+    inA.inputMode = 'decimal';
+    inB.inputMode = 'decimal';
+    inR.inputMode = 'decimal';
     resA.type = 'number';
     resA.disabled = true
     resB.type = 'number';
